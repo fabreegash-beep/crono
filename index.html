@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>كرونومتر فائق - زر أحمر بصوت قوي</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 30%, #0a0f1e, #03060c);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Orbitron', 'Courier New', monospace;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .game-card {
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(12px);
+            border-radius: 80px;
+            padding: 30px 25px 40px;
+            box-shadow: 0 30px 45px rgba(0,0,0,0.6), inset 0 1px 2px rgba(255,255,255,0.1);
+            text-align: center;
+            border: 1px solid rgba(255,70,70,0.5);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        /* الزر الأحمر العملاق */
+        .red-giant {
+            background: radial-gradient(circle at 35% 30%, #ff2a2a, #8b0000);
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 0 0 8px rgba(220, 60, 60, 0.6), 0 25px 35px black, inset 0 2px 5px rgba(255,200,100,0.8);
+            transition: 0.02s linear;
+            font-size: 30px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 4px 12px black;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 10px;
+            margin: 0 auto;
+        }
+
+        .red-giant:active {
+            transform: scale(0.94);
+            box-shadow: 0 0 0 5px rgba(255, 80, 80, 0.9), 0 12px 25px black;
+        }
+
+        /* شاشة الكرونومتر فائقة الدقة */
+        .chrono-panel {
+            background: #000000cc;
+            border-radius: 65px;
+            padding: 20px 18px;
+            margin: 35px 0 20px;
+            border: 1px solid #ffaa44;
+            box-shadow: inset 0 0 20px #ff880033, 0 12px 25px black;
+        }
+
+        .timer-digits {
+            font-family: 'Orbitron', 'Courier New', monospace;
+            font-size: 58px;
+            font-weight: 800;
+            letter-spacing: 5px;
+            background: linear-gradient(135deg, #fff2b5, #ffdd77);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 8px #ffaa33;
+            word-break: break-word;
+        }
+
+        .status-led {
+            color: #ffcc88;
+            font-size: 20px;
+            margin-top: 14px;
+            font-weight: bold;
+            background: #111111aa;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 28px;
+            border-radius: 60px;
+            backdrop-filter: blur(4px);
+            letter-spacing: 1px;
+        }
+
+        .led-bullet {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #ff5555;
+            box-shadow: 0 0 6px red;
+            display: inline-block;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .reset-chrono-btn {
+            background: #2c3e4e;
+            border: none;
+            color: #f5f9ff;
+            font-size: 22px;
+            font-weight: bold;
+            padding: 12px 32px;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.07s linear;
+            box-shadow: 0 6px 0 #141c24;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .reset-chrono-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #141c24;
+        }
+
+        .sound-badge {
+            font-size: 13px;
+            background: #00000077;
+            display: inline-block;
+            padding: 5px 16px;
+            border-radius: 50px;
+            margin-top: 18px;
+            color: #ffbb99;
+        }
+
+        @media (max-width: 550px) {
+            .red-giant { width: 210px; height: 210px; font-size: 26px; }
+            .timer-digits { font-size: 38px; letter-spacing: 2px; }
+            .game-card { padding: 22px 18px 32px; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-card">
+    <button class="red-giant" id="mainRedBtn">🔴<span>اضغط للتشغيل/الإيقاف</span></button>
+
+    <div class="chrono-panel">
+        <div class="timer-digits" id="chronoDisplay">00:00:00.00</div>
+        <div class="status-led">
+            <span class="led-bullet" id="ledStatus"></span>
+            <span id="stateMessage">⏹️ متوقف</span>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="reset-chrono-btn" id="resetChronoBtn">🔄 إعادة الكرونومتر</button>
+    </div>
+    <div class="sound-badge">🔊 صوت قوي فوري مع كل ضغطة • تزامن تام 0ms</div>
+</div>
+
+<script>
+    (function(){
+        // ------------------- العناصر -------------------
+        const redBtn = document.getElementById('mainRedBtn');
+        const chronoDisplaySpan = document.getElementById('chronoDisplay');
+        const stateMsgSpan = document.getElementById('stateMessage');
+        const ledSpan = document.getElementById('ledStatus');
+        const resetChronoBtn = document.getElementById('resetChronoBtn');
+        
+        // ------------------- متغيرات الكرونومتر (دقة 10ms) -------------------
+        let isRunning = false;          // هل العد شغال؟
+        let startTimeRef = 0;           // timestamp (ms) بداية الجلسة الحالية (Date.now)
+        let totalElapsedMs = 0;         // الوقت المتراكم بالمللي ثانية عندما يكون متوقفاً
+        
+        let animationFrame = null;       // حلقة التحديث
+        
+        // ------------------- إعداد الصوت القوي -------------------
+        let audioCtx = null;
+        let isAudioReady = false;
+        
+        // دالة توليد صوت قوي وواضح (نغمة مرتفعة + هارمونيك سريع) ليكون مسموعاً جداً
+        function generateStrongBeep() {
+            if (!audioCtx) {
+                // إنشاء سياق الصوت بأعلى جودة
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            
+            // إذا كان السياق معلقاً, نحاول استئنافه (يحدث مرة واحدة بعد تفاعل المستخدم)
+            const playSoundInternal = () => {
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+                // نستخدم اثنين من المذبذبات لصوت أقوى وملء الترددات
+                const osc1 = audioCtx.createOscillator();
+                const osc2 = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                const gainNode2 = audioCtx.createGain();
+                
+                osc1.connect(gainNode);
+                osc2.connect(gainNode2);
+                gainNode.connect(audioCtx.destination);
+                gainNode2.connect(audioCtx.destination);
+                
+                // تردد قوي وحاد (800Hz + 1200Hz) لإحساس "نبض قوي"
+                osc1.type = 'sine';
+                osc1.frequency.value = 880;  // A5 واضح
+                osc2.type = 'triangle';
+                osc2.frequency.value = 1350;  // نغمة ثانوية عالية
+                
+                // مستوى الصوت قوي ومؤثر (0.45 ثم يتلاشى سريعاً لتجنب التشويش)
+                gainNode.gain.setValueAtTime(0.55, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+                
+                gainNode2.gain.setValueAtTime(0.35, now);
+                gainNode2.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+                
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + 0.28);
+                osc2.stop(now + 0.24);
+            };
+            
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().then(() => {
+                    playSoundInternal();
+                }).catch(e => console.warn("الصوت لم يُفعَّل", e));
+            } else if (audioCtx.state === 'running') {
+                playSoundInternal();
+            } else {
+                // حالة closed أو initializing
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                audioCtx.resume().then(() => playSoundInternal()).catch(()=>{});
+            }
+        }
+        
+        // دالة لعب الصوت مع تأكيد أنه قوي ومباشر (لا يتأخر أبداً)
+        function playStrongClick() {
+            try {
+                generateStrongBeep();
+            } catch(e) {
+                // في حالة فشل غير متوقع (متصفح قديم) نتجاهل
+                console.log("صوت غير متاح مؤقتاً");
+            }
+        }
+        
+        // ------------------- دالات الكرونومتر (دقة عرض 0.01 ثانية = 10ms) -------------------
+        function formatTimeWithCentiseconds(elapsedMs) {
+            if (elapsedMs < 0) elapsedMs = 0;
+            const totalSeconds = Math.floor(elapsedMs / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            const centiseconds = Math.floor((elapsedMs % 1000) / 10); // أجزاء المائة
+            return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${centiseconds.toString().padStart(2, '0')}`;
+        }
+        
+        // تحديث شاشة العرض بناءً على الوقت الحالي (حسب حالة التشغيل)
+        function updateDisplay() {
+            let currentMs;
+            if (isRunning) {
+                const now = Date.now();
+                currentMs = totalElapsedMs + (now - startTimeRef);
+            } else {
+                currentMs = totalElapsedMs;
+            }
+            chronoDisplaySpan.innerText = formatTimeWithCentiseconds(currentMs);
+        }
+        
+        // حلقة التحديث السلسة (تحدث 60 مرة في الثانية لتكون الحركة سائلة)
+        function startRenderLoop() {
+            if (animationFrame) cancelAnimationFrame(animationFrame);
+            function loop() {
+                updateDisplay();
+                animationFrame = requestAnimationFrame(loop);
+            }
+            animationFrame = requestAnimationFrame(loop);
+        }
+        
+        // بدء الكرونومتر (يُسمى عند الضغط والحالة متوقفة)
+        function startChronometer() {
+            if (isRunning) return;
+            // تسجيل وقت البدء
+            startTimeRef = Date.now();
+            isRunning = true;
+            // تحديث واجهة الحالة
+            stateMsgSpan.innerHTML = "▶ يعمل (كرونومتر)";
+            ledSpan.style.background = "#2eff6e";
+            ledSpan.style.boxShadow = "0 0 12px #00ff88";
+            updateDisplay(); // تحديث فوري
+        }
+        
+        // إيقاف الكرونومتر
+        function stopChronometer() {
+            if (!isRunning) return;
+            // حساب الوقت الذي مضى منذ البدء وإضافته إلى totalElapsedMs
+            const now = Date.now();
+            totalElapsedMs += (now - startTimeRef);
+            isRunning = false;
+            stateMsgSpan.innerHTML = "⏸ متوقف";
+            ledSpan.style.background = "#ff5555";
+            ledSpan.style.boxShadow = "0 0 8px #ff3333";
+            updateDisplay();
+        }
+        
+        // إعادة ضبط الكرونومتر إلى الصفر (بدون تشغيل)
+        function resetChronometerToZero() {
+            // إيقاف التشغيل إذا كان شغالاً
+            if (isRunning) {
+                // نجمع الوقت قبل مسحه بطريقة آمنة
+                const now = Date.now();
+                totalElapsedMs += (now - startTimeRef);
+                isRunning = false;
+            }
+            // تصفير الوقت المتراكم
+            totalElapsedMs = 0;
+            startTimeRef = 0;
+            // تحديث النصوص والحالة
+            stateMsgSpan.innerHTML = "⏸ متوقف (تم الضبط)";
+            ledSpan.style.background = "#ff5555";
+            ledSpan.style.boxShadow = "0 0 8px #ff3333";
+            updateDisplay();
+            // بعد 1.2 ثانية نعيد النص الطبيعي إذا بقي متوقفاً
+            setTimeout(() => {
+                if (!isRunning && totalElapsedMs === 0) {
+                    stateMsgSpan.innerHTML = "⏸ متوقف";
+                } else if (!isRunning && totalElapsedMs > 0) {
+                    // لا نغير الرسالة الحالية إن لم تكن صفراً
+                    if(stateMsgSpan.innerHTML.includes("تم الضبط")) stateMsgSpan.innerHTML = "⏸ متوقف";
+                }
+            }, 1000);
+        }
+        
+        // ------------------- المنطق الأساسي للزر الأحمر (صوت + تبديل الكرونومتر فوراً) -------------------
+        function onRedButtonAction() {
+            // 1. إصدار صوت قوي فوري (بلا تأخير) – اولوية قصوى
+            playStrongClick();
+            
+            // 2. تبديل حالة الكرونومتر بشكل متزامن (في نفس لحظة الضغط)
+            if (isRunning) {
+                // إذا كان شغالاً: نوقفه
+                stopChronometer();
+            } else {
+                // إذا كان متوقفاً: نبدأه
+                startChronometer();
+            }
+        }
+        
+        // ------------------- وظيفة إعادة ضبط الكرونومتر فقط مع صوت اختياري (عند الزر المخصص) -------------------
+        function onResetChronoPress() {
+            // نعطي ردود فعل صوتية أيضًا لتحسين التجربة (الزر الأزرق يصدر صوتاً مختلفاً قليلاً لكنه قوي)
+            // لكن الطلب الأساسي : زر لإعادة الكرونومتر نفسه، سأضيف صوتاً للمستخدم حتى يحس بالاستجابة
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                const tempSound = () => {
+                    if(!audioCtx) return;
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.frequency.value = 650;
+                    osc.type = "sine";
+                    gain.gain.setValueAtTime(0.45, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.18);
+                };
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume().then(() => tempSound()).catch(()=>{});
+                } else {
+                    tempSound();
+                }
+            } catch(e) {}
+            
+            // إعادة ضبط الكرونومتر بالكامل
+            resetChronometerToZero();
+        }
+        
+        // ------------------- تجهيز أولي للصفحة -------------------
+        function init() {
+            // ضبط القيم الابتدائية
+            totalElapsedMs = 0;
+            isRunning = false;
+            startTimeRef = 0;
+            updateDisplay();
+            stateMsgSpan.innerHTML = "⏸ متوقف";
+            ledSpan.style.background = "#ff5555";
+            ledSpan.style.boxShadow = "0 0 8px #ff3333";
+            
+            // بدء حلقة تحديث الشاشة
+            startRenderLoop();
+            
+            // ربط الأحداث
+            redBtn.addEventListener('click', onRedButtonAction);
+            resetChronoBtn.addEventListener('click', onResetChronoPress);
+            
+            // تحضير الصوت بشكل مسبق (سيتم إنشاء السياق عند أول ضغطة لضمان التوافق)
+            // لكن لا ننشئه تلقائياً قبل النقر لتجنب قيود المتصفح.
+        }
+        
+        init();
+    })();
+</script>
+</body>
+</html>
