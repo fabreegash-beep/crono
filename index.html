@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>غرفة الكرونومتر المطورة - أونلاين ومحلي</title>
+    <title>غرفة التحدي السري - الكرونومتر الأقرب للهدف</title>
     
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
@@ -60,6 +60,45 @@
             font-size: 18px;
             text-align: center;
         }
+        
+        /* لوحة التحكم بالوقت المستهدف للمضيف */
+        .target-setup-box {
+            background: rgba(255, 170, 0, 0.1);
+            border: 1px solid #ffaa44;
+            border-radius: 20px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .inputs-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            direction: ltr;
+        }
+        .time-selector {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 75px;
+        }
+        .time-selector span {
+            font-size: 12px;
+            color: #ffaa44;
+            margin-bottom: 4px;
+        }
+        .spinner-input {
+            width: 100%;
+            padding: 8px;
+            font-size: 20px;
+            font-weight: bold;
+            background: #222;
+            border: 2px solid #555;
+            border-radius: 10px;
+            color: #fff;
+            text-align: center;
+        }
+        
         .btn-main {
             background: linear-gradient(135deg, #ff8800, #ff4400);
             border: none;
@@ -73,6 +112,17 @@
             margin-top: 10px;
             box-shadow: 0 5px 15px rgba(255,68,0,0.4);
         }
+        .btn-ok {
+            background: linear-gradient(135deg, #00ff88, #00aa50);
+            color: black;
+            font-weight: bold;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,255,136,0.3);
+        }
         .btn-secondary {
             background: #222;
             border: 1px solid #444;
@@ -82,9 +132,7 @@
             cursor: pointer;
             margin: 8px;
             font-size: 16px;
-            transition: background 0.2s;
         }
-        .btn-secondary:hover { background: #333; }
         
         .btn-reset {
             background: #334155;
@@ -96,15 +144,9 @@
             border-radius: 50px;
             cursor: pointer;
             margin-top: 15px;
-            box-shadow: 0 4px 0 #1e293b;
-            transition: transform 0.05s;
-        }
-        .btn-reset:active {
-            transform: translateY(3px);
-            box-shadow: 0 1px 0 #1e293b;
         }
 
-        /* واجهة المضيف */
+        /* واجهة المضيف والبطاقات */
         .room-code-badge {
             font-size: 32px;
             font-weight: bold;
@@ -113,7 +155,7 @@
             padding: 10px 25px;
             border-radius: 20px;
             display: inline-block;
-            margin: 15px 0;
+            margin: 10px 0;
             letter-spacing: 5px;
             border: 1px dashed #00ff88;
         }
@@ -131,10 +173,28 @@
             justify-content: space-between;
             align-items: center;
             border-right: 5px solid #ff4400;
+            position: relative;
         }
         .player-card.running { 
             border-right-color: #00ff88; 
             background: rgba(0, 255, 136, 0.08);
+        }
+        .player-card.winner-card {
+            border: 2px solid #ffd700;
+            border-right: 8px solid #ffd700;
+            background: rgba(255, 215, 0, 0.15) !important;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+        }
+        .winner-tag {
+            position: absolute;
+            top: -10px;
+            left: 20px;
+            background: #ffd700;
+            color: black;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 2px 8px;
+            border-radius: 10px;
         }
         .player-name { font-size: 20px; font-weight: bold; color: #fff; }
         .player-chrono {
@@ -144,7 +204,7 @@
             text-shadow: 0 0 5px #ffaa33;
         }
 
-        /* واجهة اللاعب والألعاب المحلية */
+        /* واجهة اللاعب */
         .red-giant {
             background: radial-gradient(circle at 35% 30%, #ff2a2a, #8b0000);
             width: 230px;
@@ -175,6 +235,17 @@
             border-radius: 30px;
             display: inline-block;
         }
+        .target-banner {
+            background: linear-gradient(135deg, #1e3a8a, #0d1b2a);
+            border: 1px solid #3b82f6;
+            color: white;
+            padding: 12px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            font-size: 16px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
         .local-chrono-display {
             font-family: monospace;
             font-size: 45px;
@@ -189,7 +260,7 @@
 <div class="container">
     
     <div id="loginScreen" class="screen active">
-        <h2>🎮 نظام الكرونومتر الجماعي والمحلي</h2>
+        <h2>🎮 نظام الكرونومتر المستهدف الجماعي</h2>
         <p style="color: #aaa;">اختر نظام اللعب للبدء:</p>
         
         <div style="display: flex; flex-direction: column; gap: 5px; margin-bottom: 20px;">
@@ -218,19 +289,43 @@
 
     <div id="hostScreen" class="screen">
         <h2>شاشة المضيف الرئيسي 👑</h2>
-        <p>شارك هذا الكود مع اللاعبين الـ 4:</p>
+        <p>كود الغرفة الحالي لإرساله للاعبين:</p>
         <div class="room-code-badge" id="hostRoomCode">----</div>
         
-        <div style="text-align: right; margin-top: 20px;">
-            <h3 style="color: #ffaa44; margin-bottom: 5px;">اللاعبون المتصلون:</h3>
+        <div class="target-setup-box">
+            <h4 style="margin: 0 0 10px 0; color: #ffaa44;">🎯 حدد التوقيت المطلوب السري:</h4>
+            <div class="inputs-row">
+                <div class="time-selector">
+                    <span>ساعات (H)</span>
+                    <input type="number" id="targetHrs" class="spinner-input" min="0" max="23" value="0">
+                </div>
+                <div style="font-size:24px; align-self:flex-end; padding-bottom:5px;">:</div>
+                <div class="time-selector">
+                    <span>ثواني (S)</span>
+                    <input type="number" id="targetSecs" class="spinner-input" min="0" max="59" value="5">
+                </div>
+                <div style="font-size:24px; align-self:flex-end; padding-bottom:5px;">.</div>
+                <div class="time-selector">
+                    <span>أجزاء (Ms)</span>
+                    <input type="number" id="targetCentis" class="spinner-input" min="0" max="99" value="0">
+                </div>
+            </div>
+            <button class="btn-ok" onclick="sendTargetTimeToFirebase()">تحديد الهدف وإرسال أوكي 👌</button>
+        </div>
+        
+        <div style="text-align: right; margin-top: 10px;">
+            <h3 style="color: #ffaa44; margin-bottom: 5px;">لوحة النتيجة المباشرة وفحص الأقرب:</h3>
             <div id="playersList" class="players-list"></div>
-            <p id="noPlayersMsg" style="color: #666; text-align: center; margin-top: 20px;">بانتظار دخول اللاعبين وتفعيل الأزرار...</p>
+            <p id="noPlayersMsg" style="color: #666; text-align: center; margin-top: 20px;">بانتظار دخول اللاعبين وتحديد الوقت المستهدف...</p>
         </div>
         <button class="btn-secondary" style="margin-top:20px;" onclick="window.location.reload()">⬅ مغادرة الغرفة</button>
     </div>
 
     <div id="playerScreen" class="screen">
         <h2 id="welcomePlayerTitle">أهلاً بك</h2>
+        
+        <div class="target-banner" id="playerTargetBanner">⏳ انتظر قيام المضيف باختيار الرقم السري...</div>
+        
         <div class="status-indicator" id="playerStatusText">⏹️ متوقف</div>
         
         <button class="red-giant" id="actionBtn">🔴<br>تشغيل / إيقاف</button>
@@ -259,7 +354,7 @@
 </div>
 
 <script>
-    // ------------------- تهيئة إعدادات Firebase الخاصة بك -------------------
+    // ------------------- تهيئة إعدادات Firebase -------------------
     const firebaseConfig = {
         apiKey: "AIzaSyCTKYD680Jdbl0azC9RTtuKZBaLX2uU_Ck",
         authDomain: "my-online-store-34f34.firebaseapp.com",
@@ -278,14 +373,15 @@
     let myName = '';
     let localRunning = false;
     let playersData = {}; 
+    let currentTargetMs = 0; 
+    let hasTargetBeenSet = false; // فحص هل تم الضغط على أوكي
 
-    // Variables for local mode
     let localModeActive = false;
     let localIsRunning = false;
     let localStartTime = 0;
     let localTotalElapsed = 0;
 
-    // ------------------- نظام توليد الصوت الفوري القوي -------------------
+    // ------------------- نظام توليد الصوت -------------------
     let audioCtx = null;
     function playBeepSound() {
         try {
@@ -295,18 +391,14 @@
             const osc2 = audioCtx.createOscillator();
             const gain1 = audioCtx.createGain();
             const gain2 = audioCtx.createGain();
-            
             osc1.connect(gain1); osc2.connect(gain2);
             gain1.connect(audioCtx.destination); gain2.connect(audioCtx.destination);
-            
             osc1.type = 'sine'; osc1.frequency.value = 880;
             osc2.type = 'triangle'; osc2.frequency.value = 1350;
-            
             gain1.gain.setValueAtTime(0.55, now);
             gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
             gain2.gain.setValueAtTime(0.35, now);
             gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-            
             osc1.start(now); osc2.start(now);
             osc1.stop(now + 0.25); osc2.stop(now + 0.22);
         } catch(e) { console.log("الصوت غير متاح"); }
@@ -322,6 +414,21 @@
         document.getElementById(screenId).classList.add('active');
     }
 
+    // ------------------- إرسال الهدف (أوكي) من المضيف -------------------
+    function sendTargetTimeToFirebase() {
+        playBeepSound();
+        const hrs = parseInt(document.getElementById('targetHrs').value) || 0;
+        const secs = parseInt(document.getElementById('targetSecs').value) || 0;
+        const centis = parseInt(document.getElementById('targetCentis').value) || 0;
+        
+        const totalTargetMs = (hrs * 3600 * 1000) + (secs * 1000) + (centis * 10);
+        
+        db.ref(`rooms/${myRoom}`).update({
+            targetMs: totalTargetMs,
+            isSet: true // تم التأكيد من المضيف
+        });
+    }
+
     // ------------------- طور المضيف (Host) -------------------
     function createAsHost() {
         myRoom = Math.floor(1000 + Math.random() * 9000).toString();
@@ -329,7 +436,12 @@
         document.getElementById('hostRoomCode').innerText = myRoom;
         switchScreen('hostScreen');
         
-        db.ref('rooms/' + myRoom).set({ hostConnected: true, players: {} });
+        db.ref('rooms/' + myRoom).set({ 
+            hostConnected: true, 
+            targetMs: 0,
+            isSet: false,
+            players: {} 
+        });
         listenToRoomChanges();
         startHostRenderLoop();
     }
@@ -340,7 +452,7 @@
         myRoom = document.getElementById('roomCodeInput').value.trim();
 
         if (!myName || myRoom.length !== 4) {
-            alert("الرجاء التأكد من كتابة الاسم وكود الغرفة!");
+            alert("الرجاء التأكد من كتابة الاسم وكود الغرفة بشكل صحيح!");
             return;
         }
 
@@ -354,12 +466,23 @@
             startTime: 0
         });
 
+        // الاستماع لتحديثات لافتة المضيف السحرية بدون إظهار القيمة الرقمية
         db.ref(`rooms/${myRoom}`).on('value', snapshot => {
-            if (!snapshot.exists()) { window.location.reload(); }
+            if (!snapshot.exists()) { window.location.reload(); return; }
+            const roomData = snapshot.val();
+            
+            if (roomData.isSet === true) {
+                // تعديل النص المطلوب: تظهر اللافتة دون إظهار أي أرقام للضيوف!
+                document.getElementById('playerTargetBanner').style.background = "linear-gradient(135deg, #b91c1c, #7f1d1d)";
+                document.getElementById('playerTargetBanner').innerText = `🎯 تم تحديد الوقت المستهدف سراً! حاول تخمينه بدقة...`;
+            } else {
+                document.getElementById('playerTargetBanner').style.background = "linear-gradient(135deg, #1e3a8a, #0d1b2a)";
+                document.getElementById('playerTargetBanner').innerText = `⏳ انتظر قيام المضيف باختيار الرقم السري...`;
+            }
         });
     }
 
-    // زر تشغيل / إيقاف للاعب الأونلاين
+    // زر تشغيل / إيقاف للاعب
     const actionBtn = document.getElementById('actionBtn');
     actionBtn.addEventListener('click', () => {
         playBeepSound();
@@ -379,13 +502,12 @@
         });
     });
 
-    // زر تصفير الكرونومتر للاعب الأونلاين (الجديد)
+    // تصفير الكرونومتر للاعب أونلاين
     const playerResetBtn = document.getElementById('playerResetBtn');
     playerResetBtn.addEventListener('click', () => {
         playBeepSound();
         localRunning = false;
         document.getElementById('playerStatusText').innerHTML = "⏹️ متوقف (تم التصفير)";
-        
         db.ref(`rooms/${myRoom}/players/${myName}`).update({
             running: false,
             totalElapsed: 0,
@@ -393,8 +515,7 @@
         });
     });
 
-
-    // ------------------- طور اللعب المحلي (المطلوب الجديد) -------------------
+    // ------------------- طور اللعب المحلي (Offline) -------------------
     function startLocalMode() {
         myRole = 'local';
         localModeActive = true;
@@ -406,21 +527,15 @@
         startLocalRenderLoop();
     }
 
-    const localActionBtn = document.getElementById('localActionBtn');
-    localActionBtn.addEventListener('click', () => {
-        playBeepSound(); // صوت فوري
+    document.getElementById('localActionBtn').addEventListener('click', () => {
+        playBeepSound();
         localIsRunning = !localIsRunning;
         document.getElementById('localStatusText').innerHTML = localIsRunning ? "▶️ يعمل محلياً..." : "⏹️ متوقف محلياً";
-        
-        if (localIsRunning) {
-            localStartTime = Date.now();
-        } else {
-            localTotalElapsed += (Date.now() - localStartTime);
-        }
+        if (localIsRunning) localStartTime = Date.now();
+        else localTotalElapsed += (Date.now() - localStartTime);
     });
 
-    const localResetBtn = document.getElementById('localResetBtn');
-    localResetBtn.addEventListener('click', () => {
+    document.getElementById('localResetBtn').addEventListener('click', () => {
         playBeepSound();
         localIsRunning = false;
         localTotalElapsed = 0;
@@ -429,27 +544,61 @@
         document.getElementById('localStatusText').innerHTML = "⏹️ تم التصفير";
     });
 
+    // ------------------- خوارزمية احتساب الفائز (الأقرب للسر) -------------------
+    function getWinnerName(players, target, isSet) {
+        if (!isSet) return null; // لا يتم حساب فائز إذا لم يضغط المضيف أوكي بعد
+        let closestPlayer = null;
+        let minDifference = Infinity;
 
-    // ------------------- المزامنة والمحركات الخلفية -------------------
+        Object.keys(players).forEach(name => {
+            const p = players[name];
+            if (!p.running && p.totalElapsed > 0) {
+                let diff = Math.abs(p.totalElapsed - target);
+                if (diff < minDifference) {
+                    minDifference = diff;
+                    closestPlayer = name;
+                }
+            }
+        });
+        return closestPlayer;
+    }
+
+    // ------------------- مراقبة البيانات للمضيف -------------------
     function listenToRoomChanges() {
-        db.ref(`rooms/${myRoom}/players`).on('value', snapshot => {
+        db.ref(`rooms/${myRoom}`).on('value', roomSnapshot => {
             const listDiv = document.getElementById('playersList');
             const noPlayersMsg = document.getElementById('noPlayersMsg');
-            if (snapshot.exists()) {
+            
+            if (!roomSnapshot.exists()) return;
+            const roomData = roomSnapshot.val();
+            currentTargetMs = roomData.targetMs || 0;
+            const isSet = roomData.isSet || false;
+            playersData = roomData.players || {};
+
+            if (Object.keys(playersData).length > 0) {
                 noPlayersMsg.style.display = 'none';
-                playersData = snapshot.val();
                 listDiv.innerHTML = ''; 
+
+                const winnerName = getWinnerName(playersData, currentTargetMs, isSet);
+
                 Object.keys(playersData).forEach(name => {
                     const p = playersData[name];
+                    const isWinner = (name === winnerName);
+                    
                     const card = document.createElement('div');
-                    card.className = `player-card ${p.running ? 'running' : ''}`;
-                    card.innerHTML = `<div class="player-name">${name}</div><div class="player-chrono" id="chrono-${name}">00:00:00.00</div>`;
+                    card.id = `card-${name}`;
+                    card.className = `player-card ${p.running ? 'running' : ''} ${isWinner ? 'winner-card' : ''}`;
+                    
+                    card.innerHTML = `
+                        ${isWinner ? '<div class="winner-tag">🏆 الفائز بأقرب توقيت!</div>' : ''}
+                        <div class="player-name">${name}</div>
+                        <div class="player-chrono" id="chrono-${name}">00:00:00.00</div>
+                    `;
                     listDiv.appendChild(card);
                 });
             } else {
                 noPlayersMsg.style.display = 'block';
                 listDiv.innerHTML = '';
-                playersData = {};
             }
         });
     }
@@ -464,7 +613,6 @@
         return `${hrs}:${mins}:${secs}.${centis}`;
     }
 
-    // محرك المضيف السحابي
     function startHostRenderLoop() {
         function loop() {
             if (myRole === 'host' && playersData) {
@@ -481,14 +629,11 @@
         requestAnimationFrame(loop);
     }
 
-    // محرك اللعب المحلي التلقائي للسرعة الفائقة
     function startLocalRenderLoop() {
         function loop() {
             if (localModeActive) {
                 let currentMs = localTotalElapsed;
-                if (localIsRunning) {
-                    currentMs += (Date.now() - localStartTime);
-                }
+                if (localIsRunning) currentMs += (Date.now() - localStartTime);
                 document.getElementById('localChronoDisplay').innerText = formatTime(currentMs);
                 requestAnimationFrame(loop);
             }
